@@ -957,6 +957,11 @@ def f_score(precision: float, recall: float, beta: float = 1.0) -> float:
     return safe_divide((1 + beta_squared) * precision * recall, denominator)
 
 
+def mention_is_masked(text: str, span: Span, mask: Sequence[bool]) -> bool:
+    """Separators between masked components do not count toward mention recall."""
+    return all(mask[i] for i in range(span.start, span.end) if text[i].isalnum())
+
+
 def score_chat(chat: ChatRecord, method: str, predicted: Sequence[Span]) -> dict[str, object]:
     gold_mask = mask_for(len(chat.text), chat.gold)
     pred_mask = mask_for(len(chat.text), predicted)
@@ -964,14 +969,7 @@ def score_chat(chat: ChatRecord, method: str, predicted: Sequence[Span]) -> dict
     pred_chars = sum(pred_mask)
     overlap_chars = sum(gold and pred for gold, pred in zip(gold_mask, pred_mask, strict=True))
     safe_chars = len(chat.text) - gold_chars
-    mention_hits = [
-        all(
-            pred_mask[position]
-            for position in range(span.start, span.end)
-            if chat.text[position].isalnum()
-        )
-        for span in chat.gold
-    ]
+    mention_hits = [mention_is_masked(chat.text, span, pred_mask) for span in chat.gold]
     gold_entities = {(span.start, span.end, span.label) for span in chat.gold}
     pred_entities = {(span.start, span.end, span.label) for span in predicted}
     strict_true_positives = len(gold_entities & pred_entities)
@@ -1176,7 +1174,7 @@ def stratified_recall(
         predictions = [Span(**item) for item in json.loads(str(row["predictions"]))]
         pred_mask = mask_for(len(chat.text), predictions)
         for gold in chat.gold:
-            hit = all(pred_mask[position] for position in range(gold.start, gold.end))
+            hit = mention_is_masked(chat.text, gold, pred_mask)
             for suite in (chat.suite, "all"):
                 key = (suite, str(row["method"]), gold.source, gold.label)
                 output[key][0] += 1

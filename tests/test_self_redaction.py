@@ -131,6 +131,8 @@ def test_mention_recall_ignores_unmasked_name_separators() -> None:
 
     assert score["mentions_fully_redacted"] == 1
     assert score["strict_true_positive_entities"] == 0
+    strata = experiment.stratified_recall([chat], [score])
+    assert {row["suite"]: row["mentions_fully_redacted"] for row in strata} == {"test": 1, "all": 1}
 
 
 def test_redaction_merges_overlapping_spans() -> None:
