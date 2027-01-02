@@ -53,7 +53,7 @@ The generator labels each mention while assembling the text, so character offset
 
 ## Reproduce the results
 
-Install Python 3.11, 3.12, or 3.13 and [uv 0.12.5](https://docs.astral.sh/uv/), then run:
+Install Python 3.14 and [uv 0.12.5](https://docs.astral.sh/uv/), then run:
 
 ```bash
 uv sync --locked --all-extras --all-groups
